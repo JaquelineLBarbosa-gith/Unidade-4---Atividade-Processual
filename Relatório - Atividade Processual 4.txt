@@ -1,0 +1,128 @@
+RELATÓRIO DA ATIVIDADE PROCESSUAL 4
+
+ALUNA: JAQUELINE LEME BARBOSA
+
+
+A) O objetivo deste projeto foi desenvolver uma aplicação em Python para extrair automaticamente (Web Scraping) dados de preços e produtos de um website 
+de e-commerce simulado.
+
+A aplicação visa automatizar a coleta de dados para compor uma base de análise de preços de eletrônicos.
+
+Website Alvo: WebScraper e-Commerce (All in One)
+
+Endereço: https://webscraper.io/test-sites/e-commerce/allinone
+
+Justificativa: O site foi escolhido por possuir uma estrutura HTML estável e conter múltiplas categorias (Laptops, Tablets, Phones) em uma única visualização, ideal para testar a lógica de extração e categorização de dados.
+
+
+B) ANÁLISE DA ESTRUTURA HTML
+
+Para realizar a extração, foi feita a inspeção do código fonte da página (DevTools). Identificou-se que os produtos estão dispostos em uma grade com os seguintes padrões:
+
+Container Principal: Os produtos estão listados dentro de uma div com classe col-md-9.
+
+Cartão do Produto: Cada item individual é encapsulado em uma div com a classe thumbnail.
+
+Título: Localizado na tag a com classe title (atributo title contém o nome completo).
+
+Preço: Localizado na tag h4 com classe price.
+
+Descrição: Texto técnico encontrado na tag p com classe description.
+
+Avaliações: Quantidade de reviews encontrada na tag p com classe pull-right.
+
+
+C) FERRAMENTAS E BIBLIOTECAS UTILIZADAS
+
+Python 3: Linguagem base.
+
+Requests: Para realizar a requisição HTTP (GET) e baixar o conteúdo da página.
+
+BeautifulSoup (bs4): Para fazer o parsing do HTML e navegar pelas tags (find, find_all).
+
+Pandas: Para estruturar os dados extraídos em um DataFrame e exportá-los para CSV.
+
+
+D) ALGORITMO DE EXTRAÇÃO
+
+Requisição: O script acessa a URL da página "All in One" que contém todos os produtos listados.
+
+Parsing: O HTML retornado é processado pelo BeautifulSoup.
+
+Filtragem: O script isola a seção principal (col-md-9) e coleta todos os elementos thumbnail.
+
+Iteração e Limpeza: Um laço de repetição (for) percorre cada produto extraindo:
+
+Título, Preço, Descrição e Avaliações.
+
+Lógica de Categorização: O script verifica a presença de palavras-chave (como 'Laptops', 'Tablets') dentro do texto do item para atribuir a categoria correta automaticamente.
+
+Armazenamento: Os dados são salvos em uma lista e posteriormente convertidos para CSV.
+
+
+E) RESULTADOS E DESAFIOS
+
+O script foi executado com sucesso.
+
+Arquivo Gerado: relatorio_multicategoria_webscraper.csv
+
+Conteúdo: O arquivo contém colunas para Categoria, Produto, Preço, Descrição e Avaliações.
+
+Dados: Foram extraídos itens variados, desde "Laptops" (ex: ThinkPad T540p) a "Tablets" (ex: Galaxy Tab), com seus respectivos preços e especificações técnicas.
+
+Desafios: A identificação da categoria exigiu uma lógica condicional dentro do loop, pois a página "All in One" mistura todos os produtos.
+
+Foi necessário tratar a codificação (utf-8-sig) para que os caracteres especiais e símbolos de moeda fossem exibidos corretamente no Excel.
+
+
+F) CÓDIGO FONTE
+
+import requests
+from bs4 import BeautifulSoup
+import pandas as pd
+
+# URL do site alvo
+url = 'https://webscraper.io/test-sites/e-commerce/allinone'
+
+# Requisição e Parsing
+response = requests.get(url)
+soup = BeautifulSoup(response.content, 'html.parser')
+
+# Localizar container de produtos
+produtos_container = soup.find('div', class_='col-md-9')
+produtos = produtos_container.find_all('div', class_='thumbnail')
+
+dados_produtos = []
+
+# Iteração sobre os produtos
+for item in produtos:
+    nome = item.find('a', class_='title')['title']
+    preco = item.find('h4', class_='price').text
+    descricao = item.find('p', class_='description').text
+    avaliacoes = item.find('p', class_='pull-right').text
+    
+    # Lógica simplificada de categorização baseada no texto
+    categoria_produto = "Outros"
+    texto_item = item.text
+    if 'Laptops' in texto_item or 'Laptop' in nome:
+        categoria_produto = 'Laptops'
+    elif 'Tablets' in texto_item or 'Tablet' in nome:
+        categoria_produto = 'Tablets'
+    elif 'Phones' in texto_item or 'Touch' in texto_item:
+        categoria_produto = 'Telefones Touch'
+
+    dados_produtos.append({
+        'Categoria': categoria_produto,
+        'Produto': nome,
+        'Preço': preco,
+        'Descrição': descricao,
+        'Avaliações': avaliacoes
+    })
+
+# Exportação
+df = pd.DataFrame(dados_produtos)
+df.to_csv('relatorio_multicategoria_webscraper.csv', index=False, encoding='utf-8-sig')
+
+
+
+
